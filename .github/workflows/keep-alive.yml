@@ -1,12 +1,25 @@
 name: supabase-keep-alive
 
+# 這個 workflow 做兩件事：
+#   1. 每天叫醒 Supabase 免費專案（7 天無活動會被暫停）
+#   2. 每天在 repo 產生一次 push 活動，避免 GitHub 因「60 天無活動」
+#      自動停用本排程（就是 "will be disabled soon" 那封信）
+#
+# 活動會推到獨立的 keepalive 分支（永遠只有一個 commit，強制覆寫），
+# 所以不會污染 master 歷史，也不會觸發 Deploy to GitHub Pages
+# （deploy.yml 只監聽 master）。
+
 on:
   schedule:
-    - cron: "0 3 * * 0"
+    - cron: "0 3 * * *" # 每天 03:00 UTC = 台灣時間 11:00
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # 需要 push 到 keepalive 分支
+
+concurrency:
+  group: supabase-keep-alive
+  cancel-in-progress: false
 
 jobs:
   ping:
@@ -23,3 +36,28 @@ jobs:
             "${SUPABASE_URL}/rest/v1/categories?select=id&limit=1")
           echo "Supabase REST ping returned HTTP ${code}"
           [ "${code}" = "200" ] || { echo "::error::Ping failed (HTTP ${code})"; exit 1; }
+
+      - name: Record repo activity on keepalive branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          git init -q -b keepalive
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          {
+            echo "# keepalive"
+            echo
+            echo "這個分支只是為了讓 repo 保持「有活動」。"
+            echo "GitHub 會在公開 repo 連續 60 天沒有 push 時，"
+            echo "自動停用所有 schedule 型 workflow（含 supabase-keep-alive）。"
+            echo
+            echo "last-activity: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > KEEPALIVE.md
+          git add KEEPALIVE.md
+          git commit -q -m "chore(keepalive): $(date -u +%Y-%m-%d)"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push -q --force origin keepalive
+          echo "keepalive branch updated"

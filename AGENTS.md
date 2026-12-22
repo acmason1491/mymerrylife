@@ -94,3 +94,12 @@ mymerrylife-next/
 - ✅ **Supabase backend live (verified 2026-09-22)**: `.env.production` committed, Pages bundle inlines real endpoint, project restored, GRANTs applied, `seed-app-data.sql` loaded (34 posts / 4 courses / 61 lessons). Full loop verified live: register → email confirm → login → dashboard → comment write+persist → bookmark persist → logout → contact form writes to `contacts` (201), 0 console errors. No test accounts created.
 - ✅ **Comment email alerts (verified 2026-09-28)**: `notify-comment` edge function + `comments_notify` trigger; test comment produced email + invocation log. Test rows pending user cleanup via Table Editor.
 - ✅ **Course UX fixes (verified 2026-09-23)**: lesson progress shared via zustand store (sidebar bar syncs on toggle); StartLearningButton scrolls to outline and opens first incomplete lesson; fixed nested-button hydration risk; fixed PostgREST reserved-word `order` filter (match client-side).
+
+## Supabase Keep-Alive (2026-12-22)
+
+- `keep-alive.yml` 每天 03:00 UTC 呼叫 Supabase REST API，避免免費專案 7 天無活動被暫停。
+- 同一支 workflow 會把時間戳 push 到 `keepalive` 分支（永遠單一 commit，`--force` 覆寫）。
+  這是為了繞過 GitHub 規則：公開 repo 連續 60 天沒有 push，就會自動停用所有 schedule workflow。
+- `keepalive` 分支**不要刪除**，也不要設成受保護分支，否則每天 03:00 的 push 會失敗。
+- 若之後又收到 "workflow will be disabled soon" 信件：先看 Actions 是否紅字（push 失敗），
+  或改用外部 cron（cron-job.org / Cloudflare Workers）接手。
