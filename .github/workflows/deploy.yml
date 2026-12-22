@@ -18,10 +18,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24 # 與本機開發環境一致（node -v = v24.14.1）
           cache: npm
       - run: npm ci
       - run: npm run build
@@ -29,10 +29,10 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: /mymerrylife
           NEXT_PUBLIC_SITE_URL: https://acmason1491.github.io/mymerrylife
           NEXT_PUBLIC_BASE_URL: https://acmason1491.github.io/mymerrylife
-      - uses: actions/configure-pages@v4
+      - uses: actions/configure-pages@v6
         with:
           static_site_generator: next
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ./out
 
@@ -44,4 +44,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
